@@ -1,4 +1,5 @@
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { recordSessionLog, removeSessionLog } from './adminService';
 import type { AuthUser, PracticeSession } from '../types/hireready';
 
 const GUEST_STORAGE_KEY = 'hireready_guest_sessions_v1';
@@ -108,6 +109,27 @@ export async function savePracticeSession(
   session: PracticeSession,
   user: AuthUser | null
 ): Promise<PracticeSession> {
+  // Always mirror a structured log entry to the Express backend /api/sessions
+  void recordSessionLog({
+    id: session.id,
+    targetRole: session.targetRole,
+    appliedRuleId: session.analysis.appliedRule?.id || 'general',
+    appliedRuleName: session.analysis.appliedRule?.roleName || 'General Rule',
+    atsScore: session.analysis.atsScore,
+    readinessScore: session.scorecard?.overallScore ?? null,
+    readinessLevel: session.scorecard?.readinessLevel ?? null,
+    passedThreshold:
+      session.analysis.appliedRule?.passed ?? session.analysis.atsScore >= 70,
+    engine: session.scorecard?.source || session.analysis.source,
+    matchedKeywords: session.analysis.matchedSkills,
+    missingKeywords: session.analysis.missingKeywords,
+    scoreBreakdown: session.analysis.scoreBreakdown,
+    status: session.status,
+    createdAt: session.createdAt,
+  }).catch(() => {
+    // Ignore if backend API is unavailable in static-only preview
+  });
+
   if (user && !user.isGuest && isSupabaseConfigured && supabase) {
     const payload = {
       id: session.id,
@@ -156,6 +178,10 @@ export async function deletePracticeSession(
   sessionId: string,
   user: AuthUser | null
 ): Promise<void> {
+  void removeSessionLog(sessionId).catch(() => {
+    // Ignore if backend API is unavailable
+  });
+
   if (user && !user.isGuest && isSupabaseConfigured && supabase) {
     await supabase
       .from('practice_sessions')

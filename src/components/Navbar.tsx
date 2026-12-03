@@ -5,6 +5,7 @@ import {
   LogIn,
   LogOut,
   Menu,
+  Shield,
   SlidersHorizontal,
   Sparkles,
   UserCheck,
@@ -93,6 +94,19 @@ export const Navbar: React.FC<NavbarProps> = ({
               </span>
             )}
           </button>
+
+          <button
+            type="button"
+            onClick={() => navigate('admin')}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold transition ${
+              activeView === 'admin'
+                ? 'bg-indigo-50 text-indigo-700'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+            }`}
+          >
+            <Shield className="h-4 w-4" />
+            Admin Panel
+          </button>
         </nav>
 
         {/* Desktop Right Actions */}
@@ -180,6 +194,19 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span className="font-mono-num rounded-full bg-slate-200 px-2 py-0.5 text-xs text-slate-700">
                 {historyCount}
               </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate('admin')}
+              className={`flex min-h-[44px] items-center gap-2.5 rounded-xl px-3.5 text-sm font-semibold ${
+                activeView === 'admin'
+                  ? 'bg-indigo-50 text-indigo-700'
+                  : 'text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              <Shield className="h-4 w-4" />
+              Admin Panel
             </button>
 
             <button

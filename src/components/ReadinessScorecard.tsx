@@ -171,7 +171,12 @@ export const ReadinessScorecard: React.FC<ReadinessScorecardProps> = ({
             Question-by-Question Evaluation ({session.questions.length} Questions)
           </h2>
           <span className="text-xs text-slate-500">
-            Single-pass evaluation · {scorecard.source === 'demo' ? 'Demo AI' : 'Gemini AI'}
+            Single-pass evaluation ·{' '}
+            {scorecard.source === 'demo'
+              ? 'Demo AI'
+              : scorecard.source === 'rules-engine'
+                ? 'Backend Rules Engine'
+                : 'Gemini AI'}
           </span>
         </div>
 

@@ -19,33 +19,37 @@ hireready/
 ├── supabase/
 │   └── schema.sql                  # PostgreSQL tables, indexes, and RLS policies
 ├── server/
-│   ├── index.ts                    # Express API server (/api/health, /api/ai/*)
-│   └── gemini.ts                   # Structured JSON Gemini API client & fallback engine
+│   ├── index.ts                    # Express API server (/api/health, /api/rules, /api/scoring/*, /api/sessions, /api/ai/*)
+│   ├── store.ts                    # Persistent JSON storage for role rules and session logs (server/data/*)
+│   ├── scoring.ts                  # Custom weighted keyword/metrics/alignment score engine & fallback evaluator
+│   └── gemini.ts                   # Structured JSON Gemini API client
 └── src/
     ├── main.tsx                    # React entry point
     ├── App.tsx                     # Root layout, navigation, auth & session orchestration
     ├── index.css                   # Tailwind CSS v4 styles, typography, utilities
     ├── types/
-    │   └── hireready.ts            # Shared TypeScript interfaces for analysis, interview, history
+    │   └── hireready.ts            # Shared TypeScript interfaces for analysis, interview, rules, logs
     ├── lib/
-    │   ├── supabase.ts             # Supabase client initialization & config check
+    │   ├── supabase.ts             # Supabase client initialization & config check (kept for later)
     │   ├── pdfParser.ts            # Client-side PDF text extraction via pdfjs-dist
     │   └── exportReport.ts         # Markdown/text report generator & clipboard helper
     ├── services/
     │   ├── aiService.ts            # Calls /api/ai/* or user-configured Gemini key + demo mode
-    │   └── historyService.ts       # Supabase PostgreSQL CRUD + localStorage Guest fallback
+    │   ├── adminService.ts         # Calls /api/rules, /api/scoring/calculate, and /api/sessions
+    │   └── historyService.ts       # Mirrors session logs to /api/sessions + localStorage / Supabase
     ├── data/
     │   └── sampleData.ts           # Built-in sample resume & JD for instant 1-click testing
     └── components/
-        ├── Navbar.tsx              # Responsive header + mobile collapsible drawer + mode badge
+        ├── Navbar.tsx              # Responsive header + mobile collapsible drawer + Admin Panel link
         ├── LandingHero.tsx         # Hero section, 3-step visual overview, live preview card
         ├── AuthModal.tsx           # Supabase email/password sign-in/up + Guest mode option
         ├── SettingsModal.tsx       # Optional client-side Gemini API key & mode status
         ├── StepProgress.tsx        # Accessible 3-step workflow indicator
-        ├── ResumeAnalyzer.tsx      # Step 1: PDF/paste input, ATS ring, badges, bullet rewrites
+        ├── ResumeAnalyzer.tsx      # Step 1: PDF/paste input, ATS ring, weighted breakdown, bullet rewrites
         ├── MockInterview.tsx       # Step 2: 5-question flow (3 tech + 2 scenario) + 2-min timer
         ├── ReadinessScorecard.tsx  # Step 3: Overall score, per-question breakdown, export/copy
-        ├── HistoryDashboard.tsx    # Past sessions, trend SVG chart, detail view modal/drawer
+        ├── HistoryDashboard.tsx    # Past sessions, trend SVG chart, detail view
+        ├── AdminPanel.tsx          # Admin UI: Role Rules/Weightages editor + Session Logs & analytics
         └── ui/
             └── ScoreRing.tsx       # Reusable accessible SVG circular progress gauge
 ```
@@ -89,8 +93,11 @@ Defined in `supabase/schema.sql` with Row Level Security (RLS) enabled so users 
 
 ## 4. API & AI Integration Architecture
 
-### Backend Proxy (`server/index.ts`)
-- **`GET /api/health`**: Reports server readiness and whether server-side `GEMINI_API_KEY` is configured.
+### Backend Proxy & Rules Engine (`server/index.ts`)
+- **`GET /api/health`**: Reports server readiness, Gemini key status, rules count, and session logs count.
+- **`GET /api/rules`**, **`POST /api/rules`**, **`PUT /api/rules/:id`**, **`DELETE /api/rules/:id`**, **`POST /api/rules/reset`**: Manage role-based keyword & weightage rules stored in `server/data/rules.json`.
+- **`POST /api/scoring/calculate`**: Deterministic weighted ATS calculation using role keyword weights, quantified metrics detection, and role alignment weights.
+- **`GET /api/sessions`**, **`POST /api/sessions`**, **`DELETE /api/sessions/:id`**: Read, record, and delete session logs and aggregate stats in `server/data/sessions.json`.
 - **`POST /api/ai/analyze`**:
   - Input: `{ resumeText, targetRole, jobDescription }`
   - Prompt instructs Gemini (`gemini-2.5-flash` with `responseMimeType: 'application/json'` and strict `responseSchema`) to return:

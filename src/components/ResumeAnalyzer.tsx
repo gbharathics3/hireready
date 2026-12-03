@@ -260,6 +260,14 @@ export const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
         </div>
       </section>
 
+      {/* Loading state banner when running analysis */}
+      {analyzing && !analysis && (
+        <section className="flex items-center gap-3 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-5 text-sm font-medium text-indigo-800">
+          <Loader2 className="h-5 w-5 animate-spin text-indigo-600" />
+          <span>Running ATS keyword matching, weighted score calculation, and bullet rewrites...</span>
+        </section>
+      )}
+
       {/* AI Output Results */}
       {analysis && (
         <section className="space-y-6">
@@ -280,14 +288,53 @@ export const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
                 }
               />
               <span className="mt-3 rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-500">
-                Engine: {analysis.source === 'demo' ? 'Built-in Demo AI' : 'Gemini AI'}
+                Engine:{' '}
+                {analysis.source === 'demo'
+                  ? 'Built-in Demo AI'
+                  : analysis.source === 'rules-engine'
+                    ? 'Backend Rules Engine'
+                    : 'Gemini AI'}
               </span>
+              {analysis.appliedRule && (
+                <span
+                  className={`mt-2 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                    analysis.appliedRule.passed
+                      ? 'bg-emerald-50 text-emerald-700'
+                      : 'bg-amber-50 text-amber-700'
+                  }`}
+                >
+                  Rule: {analysis.appliedRule.roleName} (Pass ≥ {analysis.appliedRule.passThreshold}%)
+                </span>
+              )}
             </div>
 
             <div className="flex flex-col justify-between space-y-5 lg:col-span-8">
               <div>
                 <h2 className="text-base font-bold text-slate-900">Executive Fit Assessment</h2>
                 <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{analysis.summary}</p>
+
+                {analysis.scoreBreakdown && (
+                  <div className="mt-3 grid grid-cols-3 gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+                    <div>
+                      <span className="text-[11px] font-medium text-slate-500">Keyword Match</span>
+                      <p className="font-mono-num text-sm font-bold text-slate-900">
+                        {analysis.scoreBreakdown.keywordScore}%
+                      </p>
+                    </div>
+                    <div>
+                      <span className="text-[11px] font-medium text-slate-500">Impact Metrics</span>
+                      <p className="font-mono-num text-sm font-bold text-slate-900">
+                        {analysis.scoreBreakdown.metricsScore}%
+                      </p>
+                    </div>
+                    <div>
+                      <span className="text-[11px] font-medium text-slate-500">Role Alignment</span>
+                      <p className="font-mono-num text-sm font-bold text-slate-900">
+                        {analysis.scoreBreakdown.alignmentScore}%
+                      </p>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">

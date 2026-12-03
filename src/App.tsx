@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertCircle } from 'lucide-react';
+import { AdminPanel } from './components/AdminPanel';
 import { AuthModal } from './components/AuthModal';
 import { HistoryDashboard } from './components/HistoryDashboard';
 import { LandingHero } from './components/LandingHero';
@@ -44,9 +45,29 @@ function createSessionId(): string {
   return `hr-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 }
 
+function getInitialViewFromHash(): AppView {
+  if (typeof window === 'undefined') return 'landing';
+  const hash = window.location.hash.replace('#', '');
+  if (hash === 'workflow' || hash === 'history' || hash === 'admin') {
+    return hash;
+  }
+  return 'landing';
+}
+
 export default function App() {
-  const [activeView, setActiveView] = useState<AppView>('landing');
+  const [activeView, setActiveViewState] = useState<AppView>(() => getInitialViewFromHash());
   const [workflowStep, setWorkflowStep] = useState<WorkflowStep>(1);
+
+  const setActiveView = useCallback((view: AppView) => {
+    setActiveViewState(view);
+    if (typeof window !== 'undefined') {
+      const nextHash = view === 'landing' ? '' : `#${view}`;
+      if (window.location.hash !== nextHash) {
+        window.history.replaceState(null, '', nextHash || window.location.pathname);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, []);
 
   // Auth & AI Configuration
   const [user, setUser] = useState<AuthUser | null>({
@@ -153,8 +174,9 @@ export default function App() {
   const aiModeLabel = useMemo(() => {
     if (useDemoMode) return 'Demo AI';
     if (serverGeminiConfigured || hasClientKey) return 'Gemini Live';
+    if (serverOnline) return 'Rules Engine';
     return 'Demo AI';
-  }, [useDemoMode, serverGeminiConfigured, hasClientKey]);
+  }, [useDemoMode, serverGeminiConfigured, hasClientKey, serverOnline]);
 
   const resetWorkflow = () => {
     setSessionId(createSessionId());
@@ -214,6 +236,7 @@ export default function App() {
     setResumeFileName('Sample_Aarav_Mehta_Resume.txt');
     setTargetRole(SAMPLE_TARGET_ROLE);
     setJobDescription(SAMPLE_JOB_DESCRIPTION);
+    setAnalysis(null);
     setQuestions([]);
     setAnswers([]);
     setActiveSessionRecord(null);
@@ -497,6 +520,8 @@ export default function App() {
             />
           </div>
         )}
+
+        {activeView === 'admin' && <AdminPanel />}
       </main>
 
       <AuthModal

@@ -1,4 +1,5 @@
 import type {
+  EngineSource,
   InterviewAnswer,
   InterviewQuestion,
   ReadinessLevel,
@@ -452,7 +453,7 @@ export async function generateInterviewQuestions(params: {
   matchedSkills: string[];
   missingKeywords: string[];
   useDemoMode?: boolean;
-}): Promise<{ questions: InterviewQuestion[]; source: 'gemini-server' | 'gemini-client' | 'demo' }> {
+}): Promise<{ questions: InterviewQuestion[]; source: EngineSource }> {
   const clientKey = getStoredGeminiKey();
   if (params.useDemoMode) {
     return {
@@ -462,19 +463,20 @@ export async function generateInterviewQuestions(params: {
   }
 
   try {
-    const res = await postApi<{ questions: InterviewQuestion[] }>(
+    const res = await postApi<{ questions: InterviewQuestion[]; source?: EngineSource }>(
       '/api/ai/questions',
       {
         resumeText: params.resumeText,
         targetRole: params.targetRole,
         jobDescription: params.jobDescription,
+        matchedSkills: params.matchedSkills,
         missingKeywords: params.missingKeywords,
       },
       clientKey
     );
     return {
       questions: res.questions,
-      source: clientKey ? 'gemini-client' : 'gemini-server',
+      source: res.source || (clientKey ? 'gemini-client' : 'gemini-server'),
     };
   } catch {
     if (clientKey) {
